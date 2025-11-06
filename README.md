@@ -22,9 +22,10 @@
 - Multiple levels with randomized elements
 
 ### **The Learning Experience** 📖
-- `AI_Development_Lessons_Learned.md` - Detailed analysis of what went wrong and why
+- **[📋 Read the Full Analysis](AI_Development_Lessons_Learned.md)** - Detailed breakdown of what went wrong and why
 - Complete conversation between developer and AI about failures and solutions
 - Insights for both AI systems and human developers
+- Methodology comparison: Waterfall vs Agile in AI development
 
 ### **The Complex Version** ⚠️
 - Modular JavaScript architecture across 7 files
@@ -65,7 +66,7 @@
 ### **Study the Code**
 1. Start with `simple-test.html` - see how a working game is structured
 2. Compare with the modular version in `js/` folder
-3. Read `AI_Development_Lessons_Learned.md` for detailed analysis
+3. **[📖 Read the Complete Analysis](AI_Development_Lessons_Learned.md)** for detailed breakdown of failures and learnings
 
 ### **Learn from Our Mistakes**
 1. See how over-engineering can break working solutions
