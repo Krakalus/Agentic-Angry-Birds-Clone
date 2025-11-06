@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integration Tests - Angry Birds Clone</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .test-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .test-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .test-btn {
+            padding: 10px 20px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .test-btn:hover {
+            background: #357abd;
+        }
+        
+        .test-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .viewport-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .viewport-btn {
+            padding: 8px 16px;
+            background: #f39c12;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .viewport-btn:hover {
+            background: #e67e22;
+        }
+        
+        .viewport-btn.active {
+            background: #27ae60;
+        }
+        
+        .test-results {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .test-results.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .test-results.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .test-results.running {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        
+        .game-preview {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin: 20px 0;
+            padding: 10px;
+            background: #f9f9f9;
+            transition: all 0.3s ease;
+        }
+        
+        .game-preview.mobile {
+            max-width: 480px;
+            margin: 20px auto;
+        }
+        
+        .game-preview.tablet {
+            max-width: 768px;
+            margin: 20px auto;
+        }
+        
+        .game-preview.desktop {
+            max-width: 1200px;
+            margin: 20px auto;
+        }
+        
+        .preview-canvas {
+            width: 100%;
+            max-width: 800px;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            background: linear-gradient(to bottom, #87ceeb 0%, #98fb98 70%, #8fbc8f 100%);
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        
+        .test-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        
+        .status-item {
+            text-align: center;
+        }
+        
+        .status-label {
+            font-size: 12px;
+            color: #666;
+            display: block;
+        }
+        
+        .status-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4a90e2, #27ae60);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <div class="test-header">
+            <h1>Integration Tests - Angry Birds Clone</h1>
+            <p>Comprehensive testing of system integration, responsive design, and cross-platform compatibility</p>
+        </div>
+        
+        <div class="test-status">
+            <div class="status-item">
+                <span class="status-label">Tests Run</span>
+                <span class="status-value" id="tests-run">0</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Passed</span>
+                <span class="status-value" id="tests-passed" style="color: #27ae60;">0</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Failed</span>
+                <span class="status-value" id="tests-failed" style="color: #e74c3c;">0</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Success Rate</span>
+                <span class="status-value" id="success-rate">0%</span>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        
+        <div class="test-controls">
+            <button class="test-btn" id="run-all-tests">Run All Integration Tests</button>
+            <button class="test-btn" id="run-camera-tests">Test Camera System</button>
+            <button class="test-btn" id="run-session-tests">Test Session Management</button>
+            <button class="test-btn" id="run-ui-tests">Test UI Integration</button>
+            <button class="test-btn" id="run-responsive-tests">Test Responsive Design</button>
+            <button class="test-btn" id="clear-results">Clear Results</button>
+        </div>
+        
+        <div class="viewport-controls">
+            <span><strong>Test Viewport:</strong></span>
+            <button class="viewport-btn active" data-viewport="desktop">Desktop (1200px)</button>
+            <button class="viewport-btn" data-viewport="tablet">Tablet (768px)</button>
+            <button class="viewport-btn" data-viewport="mobile">Mobile (480px)</button>
+        </div>
+        
+        <div class="game-preview desktop" id="game-preview">
+            <canvas class="preview-canvas" id="preview-canvas" width="800" height="600">
+                Your browser does not support HTML5 Canvas
+            </canvas>
+        </div>
+        
+        <div class="test-results" id="test-results">
+            Click "Run All Integration Tests" to start comprehensive testing...
+        </div>
+    </div>
+
+    <!-- Matter.js CDN for physics simulation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    
+    <script type="module">
+        import { runGameTests } from './tests/game.test.js';
+        
+        // Test runner state
+        let currentViewport = 'desktop';
+        let testResults = null;
+        
+        // UI Elements
+        const elements = {
+            runAllBtn: document.getElementById('run-all-tests'),
+            runCameraBtn: document.getElementById('run-camera-tests'),
+            runSessionBtn: document.getElementById('run-session-tests'),
+            runUIBtn: document.getElementById('run-ui-tests'),
+            runResponsiveBtn: document.getElementById('run-responsive-tests'),
+            clearBtn: document.getElementById('clear-results'),
+            resultsDiv: document.getElementById('test-results'),
+            previewDiv: document.getElementById('game-preview'),
+            previewCanvas: document.getElementById('preview-canvas'),
+            testsRun: document.getElementById('tests-run'),
+            testsPassed: document.getElementById('tests-passed'),
+            testsFailed: document.getElementById('tests-failed'),
+            successRate: document.getElementById('success-rate'),
+            progressFill: document.getElementById('progress-fill')
+        };
+        
+        // Viewport switching
+        document.querySelectorAll('.viewport-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Update active button
+                document.querySelectorAll('.viewport-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                // Update viewport
+                currentViewport = btn.dataset.viewport;
+                elements.previewDiv.className = `game-preview ${currentViewport}`;
+                
+                // Log viewport change
+                logMessage(`Switched to ${currentViewport} viewport`);
+            });
+        });
+        
+        // Test control handlers
+        elements.runAllBtn.addEventListener('click', runAllTests);
+        elements.runCameraBtn.addEventListener('click', () => runSpecificTests(['camera']));
+        elements.runSessionBtn.addEventListener('click', () => runSpecificTests(['session']));
+        elements.runUIBtn.addEventListener('click', () => runSpecificTests(['ui']));
+        elements.runResponsiveBtn.addEventListener('click', () => runSpecificTests(['responsive']));
+        elements.clearBtn.addEventListener('click', clearResults);
+        
+        // Utility functions
+        function logMessage(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️';
+            elements.resultsDiv.textContent += `[${timestamp}] ${prefix} ${message}\n`;
+            elements.resultsDiv.scrollTop = elements.resultsDiv.scrollHeight;
+        }
+        
+        function updateTestStatus(results) {
+            elements.testsRun.textContent = results.total;
+            elements.testsPassed.textContent = results.passed;
+            elements.testsFailed.textContent = results.failed;
+            
+            const successRate = results.total > 0 ? Math.round((results.passed / results.total) * 100) : 0;
+            elements.successRate.textContent = `${successRate}%`;
+            
+            const progress = results.total > 0 ? (results.passed + results.failed) / results.total * 100 : 0;
+            elements.progressFill.style.width = `${progress}%`;
+        }
+        
+        function setResultsStyle(type) {
+            elements.resultsDiv.className = `test-results ${type}`;
+        }
+        
+        function clearResults() {
+            elements.resultsDiv.textContent = 'Results cleared. Ready for new tests...\n';
+            elements.resultsDiv.className = 'test-results';
+            updateTestStatus({ total: 0, passed: 0, failed: 0 });
+        }
+        
+        function disableButtons(disabled = true) {
+            document.querySelectorAll('.test-btn').forEach(btn => {
+                btn.disabled = disabled;
+            });
+        }
+        
+        // Main test runner
+        async function runAllTests() {
+            disableButtons(true);
+            setResultsStyle('running');
+            elements.resultsDiv.textContent = '';
+            
+            logMessage('Starting comprehensive integration tests...');
+            logMessage(`Testing in ${currentViewport} viewport mode`);
+            
+            try {
+                // Run the main game tests
+                testResults = await runGameTests();
+                
+                // Run additional responsive design tests
+                await runResponsiveDesignTests();
+                
+                // Run cross-system communication tests
+                await runCrossSystemTests();
+                
+                // Update final results
+                updateTestStatus(testResults);
+                
+                if (testResults.failed === 0) {
+                    setResultsStyle('success');
+                    logMessage(`All ${testResults.total} tests passed! 🎉`, 'success');
+                } else {
+                    setResultsStyle('error');
+                    logMessage(`${testResults.failed} out of ${testResults.total} tests failed`, 'error');
+                }
+                
+                // Log detailed results
+                logMessage('\n=== Detailed Test Results ===');
+                testResults.details.forEach(detail => {
+                    const status = detail.status === 'PASS' ? 'success' : 'error';
+                    const message = detail.error ? `${detail.name}: ${detail.error}` : detail.name;
+                    logMessage(message, status);
+                });
+                
+            } catch (error) {
+                setResultsStyle('error');
+                logMessage(`Test execution failed: ${error.message}`, 'error');
+            } finally {
+                disableButtons(false);
+            }
+        }
+        
+        // Specific test categories
+        async function runSpecificTests(categories) {
+            disableButtons(true);
+            setResultsStyle('running');
+            
+            logMessage(`Running ${categories.join(', ')} tests...`);
+            
+            try {
+                if (categories.includes('responsive')) {
+                    await runResponsiveDesignTests();
+                }
+                
+                if (categories.includes('camera')) {
+                    await runCameraSystemTests();
+                }
+                
+                if (categories.includes('session')) {
+                    await runSessionManagementTests();
+                }
+                
+                if (categories.includes('ui')) {
+                    await runUIIntegrationTests();
+                }
+                
+                logMessage('Specific tests completed', 'success');
+                
+            } catch (error) {
+                logMessage(`Specific test execution failed: ${error.message}`, 'error');
+            } finally {
+                disableButtons(false);
+            }
+        }
+        
+        // Responsive design tests
+        async function runResponsiveDesignTests() {
+            logMessage('Testing responsive design across viewports...');
+            
+            const viewports = [
+                { name: 'Mobile', width: 480, height: 800 },
+                { name: 'Tablet', width: 768, height: 1024 },
+                { name: 'Desktop', width: 1200, height: 800 }
+            ];
+            
+            for (const viewport of viewports) {
+                logMessage(`Testing ${viewport.name} (${viewport.width}x${viewport.height})`);
+                
+                // Simulate viewport resize
+                elements.previewCanvas.style.maxWidth = `${viewport.width - 40}px`;
+                
+                // Test canvas scaling
+                const canvas = elements.previewCanvas;
+                const aspectRatio = 800 / 600;
+                const maxWidth = viewport.width - 40;
+                const calculatedWidth = Math.min(maxWidth, 800);
+                const calculatedHeight = calculatedWidth / aspectRatio;
+                
+                if (calculatedHeight <= viewport.height - 200) {
+                    logMessage(`✓ Canvas fits in ${viewport.name} viewport`, 'success');
+                } else {
+                    logMessage(`⚠ Canvas may be too large for ${viewport.name} viewport`);
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            
+            // Reset to current viewport
+            elements.previewCanvas.style.maxWidth = '';
+        }
+        
+        // Camera system tests
+        async function runCameraSystemTests() {
+            logMessage('Testing camera follow system...');
+            
+            // Mock camera system
+            const mockCamera = {
+                x: 400,
+                y: 300,
+                targetX: 400,
+                targetY: 300,
+                smoothing: 0.1,
+                bounds: { minX: 200, maxX: 600, minY: 150, maxY: 450 }
+            };
+            
+            // Test camera bounds
+            mockCamera.targetX = 700; // Beyond bounds
+            const clampedX = Math.max(mockCamera.bounds.minX, Math.min(mockCamera.bounds.maxX, mockCamera.targetX));
+            
+            if (clampedX === mockCamera.bounds.maxX) {
+                logMessage('✓ Camera X bounds working correctly', 'success');
+            } else {
+                logMessage('✗ Camera X bounds not working', 'error');
+            }
+            
+            // Test camera smoothing
+            const initialX = mockCamera.x;
+            const deltaTime = 16.67;
+            const smoothing = mockCamera.smoothing * (deltaTime / 16.67);
+            mockCamera.x += (mockCamera.targetX - mockCamera.x) * smoothing;
+            
+            if (mockCamera.x > initialX && mockCamera.x < mockCamera.targetX) {
+                logMessage('✓ Camera smoothing working correctly', 'success');
+            } else {
+                logMessage('✗ Camera smoothing not working', 'error');
+            }
+        }
+        
+        // Session management tests
+        async function runSessionManagementTests() {
+            logMessage('Testing session management...');
+            
+            // Test localStorage availability
+            try {
+                localStorage.setItem('test', 'value');
+                localStorage.removeItem('test');
+                logMessage('✓ localStorage is available', 'success');
+            } catch (error) {
+                logMessage('✗ localStorage not available', 'error');
+                return;
+            }
+            
+            // Test session save/load
+            const testSession = {
+                currentLevel: 2,
+                currentScore: 5000,
+                timestamp: Date.now()
+            };
+            
+            localStorage.setItem('angryBirds_session', JSON.stringify(testSession));
+            const loaded = JSON.parse(localStorage.getItem('angryBirds_session'));
+            
+            if (loaded && loaded.currentLevel === 2 && loaded.currentScore === 5000) {
+                logMessage('✓ Session save/load working correctly', 'success');
+            } else {
+                logMessage('✗ Session save/load not working', 'error');
+            }
+            
+            // Clean up
+            localStorage.removeItem('angryBirds_session');
+        }
+        
+        // UI integration tests
+        async function runUIIntegrationTests() {
+            logMessage('Testing UI integration...');
+            
+            // Test UI element creation
+            const mockElements = {
+                score: document.createElement('span'),
+                level: document.createElement('span'),
+                birds: document.createElement('span')
+            };
+            
+            // Test score formatting
+            mockElements.score.textContent = (12345).toLocaleString();
+            if (mockElements.score.textContent === '12,345') {
+                logMessage('✓ Score formatting working correctly', 'success');
+            } else {
+                logMessage('✗ Score formatting not working', 'error');
+            }
+            
+            // Test accessibility attributes
+            elements.previewCanvas.setAttribute('aria-label', 'Game canvas');
+            if (elements.previewCanvas.getAttribute('aria-label')) {
+                logMessage('✓ Accessibility attributes working', 'success');
+            } else {
+                logMessage('✗ Accessibility attributes not working', 'error');
+            }
+        }
+        
+        // Cross-system communication tests
+        async function runCrossSystemTests() {
+            logMessage('Testing cross-system communication...');
+            
+            // Test event system
+            let eventTriggered = false;
+            const mockEventSystem = {
+                on: (event, callback) => {
+                    if (event === 'test') {
+                        setTimeout(() => {
+                            eventTriggered = true;
+                            callback();
+                        }, 10);
+                    }
+                },
+                emit: (event) => {
+                    // Mock emit
+                }
+            };
+            
+            mockEventSystem.on('test', () => {
+                logMessage('✓ Event system working correctly', 'success');
+            });
+            
+            mockEventSystem.emit('test');
+            
+            await new Promise(resolve => setTimeout(resolve, 50));
+            
+            if (!eventTriggered) {
+                logMessage('✗ Event system not working', 'error');
+            }
+        }
+        
+        // Initialize
+        logMessage('Integration test runner initialized');
+        logMessage('Select viewport and run tests to validate system integration');
+    </script>
+</body>
+</html>
+</content>

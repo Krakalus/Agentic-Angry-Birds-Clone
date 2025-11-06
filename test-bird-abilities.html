@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bird Abilities Tests - Angry Birds Clone</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-output {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        button {
+            background: #4a90e2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #357abd;
+        }
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .bird-demo {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 4px;
+        }
+        .bird-types {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        .bird-type {
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+            min-width: 100px;
+        }
+        .bird-red { background: #DC143C; color: white; }
+        .bird-blue { background: #4169E1; color: white; }
+        .bird-yellow { background: #FFD700; color: black; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Bird Special Abilities Tests</h1>
+        <p>This page tests the Bird class and special abilities for the Angry Birds clone.</p>
+        
+        <button onclick="runTests()">Run Bird Ability Tests</button>
+        <button onclick="runDemo()">Run Interactive Demo</button>
+        
+        <div id="status" class="status" style="display: none;"></div>
+        <div id="output" class="test-output" style="display: none;"></div>
+        
+        <div class="bird-demo">
+            <h3>Bird Types & Abilities</h3>
+            <div class="bird-types">
+                <div class="bird-type bird-red">
+                    <strong>Red Bird</strong><br>
+                    Basic projectile<br>
+                    No special ability
+                </div>
+                <div class="bird-type bird-blue">
+                    <strong>Blue Bird</strong><br>
+                    Split ability<br>
+                    Creates 3 birds mid-flight
+                </div>
+                <div class="bird-type bird-yellow">
+                    <strong>Yellow Bird</strong><br>
+                    Acceleration boost<br>
+                    Speeds up mid-flight
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load Matter.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    
+    <!-- Load validation script -->
+    <script src="validate-bird-abilities.js"></script>
+    
+    <script type="module">
+        // Import physics classes
+        import { PhysicsManager, CollisionHandler, Bird } from './js/physics.js';
+        
+        // Make classes available globally for testing
+        window.PhysicsManager = PhysicsManager;
+        window.CollisionHandler = CollisionHandler;
+        window.Bird = Bird;
+        
+        window.runTests = function() {
+            const output = document.getElementById('output');
+            const status = document.getElementById('status');
+            
+            output.style.display = 'block';
+            status.style.display = 'block';
+            output.textContent = '';
+            
+            // Redirect console.log to our output
+            const originalLog = console.log;
+            const originalError = console.error;
+            
+            console.log = function(...args) {
+                output.textContent += args.join(' ') + '\n';
+                originalLog.apply(console, args);
+            };
+            
+            console.error = function(...args) {
+                output.textContent += 'ERROR: ' + args.join(' ') + '\n';
+                originalError.apply(console, args);
+            };
+            
+            try {
+                const results = runBirdAbilityTests();
+                
+                if (results.passed === results.total) {
+                    status.className = 'status success';
+                    status.textContent = `All ${results.total} bird ability tests passed! ✓`;
+                } else {
+                    status.className = 'status error';
+                    status.textContent = `${results.total - results.passed} tests failed! ✗`;
+                }
+                
+            } catch (error) {
+                console.error('Test suite failed:', error);
+                status.className = 'status error';
+                status.textContent = 'Tests failed with errors! Check console for details.';
+            } finally {
+                // Restore console functions
+                console.log = originalLog;
+                console.error = originalError;
+            }
+        };
+        
+        window.runDemo = function() {
+            const output = document.getElementById('output');
+            const status = document.getElementById('status');
+            
+            output.style.display = 'block';
+            status.style.display = 'block';
+            output.textContent = '';
+            
+            try {
+                output.textContent = 'Running Interactive Bird Demo...\n\n';
+                
+                const manager = new PhysicsManager({ width: 800, height: 600 });
+                
+                // Create birds of each type
+                const redBird = manager.createBird('red', { x: 100, y: 100 });
+                const blueBird = manager.createBird('blue', { x: 200, y: 100 });
+                const yellowBird = manager.createBird('yellow', { x: 300, y: 100 });
+                
+                output.textContent += `Created birds:\n`;
+                output.textContent += `- Red bird (ID: ${redBird.id})\n`;
+                output.textContent += `- Blue bird (ID: ${blueBird.id})\n`;
+                output.textContent += `- Yellow bird (ID: ${yellowBird.id})\n\n`;
+                
+                // Launch birds
+                manager.launchBird(redBird, { x: 10, y: -5 });
+                manager.launchBird(blueBird, { x: 12, y: -4 });
+                manager.launchBird(yellowBird, { x: 8, y: -6 });
+                
+                output.textContent += `Launched all birds with different velocities\n\n`;
+                
+                // Test red bird special (should fail)
+                output.textContent += `Testing Red Bird Special Ability:\n`;
+                const redResult = redBird.activateSpecial(manager);
+                output.textContent += `- Result: ${redResult} (expected: false)\n`;
+                output.textContent += `- Special used: ${redBird.specialUsed}\n\n`;
+                
+                // Test blue bird split
+                output.textContent += `Testing Blue Bird Split Ability:\n`;
+                const blueResult = blueBird.activateSpecial(manager);
+                output.textContent += `- Split birds created: ${Array.isArray(blueResult) ? blueResult.length : 0}\n`;
+                output.textContent += `- Special used: ${blueBird.specialUsed}\n`;
+                if (Array.isArray(blueResult)) {
+                    output.textContent += `- Split bird IDs: ${blueResult.map(b => b.id).join(', ')}\n`;
+                }
+                output.textContent += '\n';
+                
+                // Test yellow bird acceleration
+                output.textContent += `Testing Yellow Bird Acceleration:\n`;
+                const initialSpeed = Math.sqrt(yellowBird.body.velocity.x ** 2 + yellowBird.body.velocity.y ** 2);
+                const yellowResult = yellowBird.activateSpecial(manager);
+                const finalSpeed = Math.sqrt(yellowBird.body.velocity.x ** 2 + yellowBird.body.velocity.y ** 2);
+                output.textContent += `- Result: ${yellowResult} (expected: true)\n`;
+                output.textContent += `- Speed before: ${initialSpeed.toFixed(2)}\n`;
+                output.textContent += `- Speed after: ${finalSpeed.toFixed(2)}\n`;
+                output.textContent += `- Speed increased: ${finalSpeed > initialSpeed}\n`;
+                output.textContent += `- Special used: ${yellowBird.specialUsed}\n\n`;
+                
+                // Show bird counts
+                output.textContent += `Bird Management:\n`;
+                output.textContent += `- Total birds: ${manager.getEntitiesByType('bird').length}\n`;
+                output.textContent += `- Red birds: ${manager.getBirdCountByType('red')}\n`;
+                output.textContent += `- Blue birds: ${manager.getBirdCountByType('blue')}\n`;
+                output.textContent += `- Yellow birds: ${manager.getBirdCountByType('yellow')}\n`;
+                output.textContent += `- Remaining (unlaunched): ${manager.getRemainingBirdCount()}\n`;
+                output.textContent += `- Active birds: ${manager.getActiveBirds().length}\n`;
+                
+                status.className = 'status success';
+                status.textContent = 'Interactive demo completed successfully! ✓';
+                
+            } catch (error) {
+                output.textContent += '\nERROR: ' + error.message;
+                status.className = 'status error';
+                status.textContent = 'Demo failed with errors!';
+                console.error('Demo error:', error);
+            }
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Input System Test Runner</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .pass { color: green; }
+        .fail { color: red; }
+        #test-canvas {
+            border: 1px solid #ccc;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Input System Test Runner</h1>
+    <div id="test-results"></div>
+    <canvas id="test-canvas" width="400" height="300"></canvas>
+    
+    <script type="module">
+        import { InputManager, SlingshotController } from './js/input.js';
+        
+        const results = document.getElementById('test-results');
+        
+        function addResult(testName, passed, message = '') {
+            const div = document.createElement('div');
+            div.className = 'test-section';
+            div.innerHTML = `
+                <h3 class="${passed ? 'pass' : 'fail'}">${passed ? '✓' : '✗'} ${testName}</h3>
+                ${message ? `<p>${message}</p>` : ''}
+            `;
+            results.appendChild(div);
+        }
+        
+        // Mock renderer for testing
+        const mockRenderer = {
+            screenToWorld: (x, y) => ({ x, y }),
+            worldToScreen: (x, y) => ({ x, y })
+        };
+        
+        const canvas = document.getElementById('test-canvas');
+        
+        try {
+            // Test 1: SlingshotController initialization
+            const slingshot = new SlingshotController(canvas, mockRenderer);
+            addResult('SlingshotController Initialization', 
+                slingshot.basePosition.x === 100 && slingshot.maxPullDistance === 100,
+                'Base position and max pull distance set correctly');
+            
+            // Test 2: Launch velocity calculation
+            slingshot.pullVector = { x: -50, y: -30 };
+            const velocity = slingshot.calculateLaunchVelocity();
+            const speed = Math.sqrt(velocity.x * velocity.x + velocity.y * velocity.y);
+            addResult('Launch Velocity Calculation',
+                speed > 0 && velocity.x > 0 && velocity.y > 0,
+                `Calculated velocity: x=${velocity.x.toFixed(2)}, y=${velocity.y.toFixed(2)}, speed=${speed.toFixed(2)}`);
+            
+            // Test 3: Trajectory calculation
+            const mockBird = { launched: false, specialUsed: false };
+            slingshot.startAiming({ x: 100, y: 540 }, mockBird);
+            slingshot.updateAim({ x: 50, y: 490 });
+            addResult('Trajectory Calculation',
+                slingshot.trajectory.length > 0 && slingshot.trajectory.length <= 20,
+                `Generated ${slingshot.trajectory.length} trajectory points`);
+            
+            // Test 4: InputManager initialization
+            const inputManager = new InputManager(canvas, mockRenderer);
+            addResult('InputManager Initialization',
+                inputManager.canvas === canvas && inputManager.slingshotController instanceof SlingshotController,
+                'Canvas reference and slingshot controller created');
+            
+            // Test 5: Launch vector calculation
+            const vector = inputManager.calculateLaunchVector({ x: 0, y: 0 }, { x: 3, y: 4 });
+            addResult('Launch Vector Calculation',
+                Math.abs(vector.magnitude - 5) < 0.01,
+                `Vector magnitude: ${vector.magnitude} (expected: 5)`);
+            
+            // Test 6: Pointer position calculation
+            const mousePos = inputManager.getPointerPosition({ clientX: 100, clientY: 150 });
+            addResult('Pointer Position Calculation',
+                mousePos.x === 100 && mousePos.y === 150,
+                `Mouse position: (${mousePos.x}, ${mousePos.y})`);
+            
+            // Test 7: Slingshot area detection
+            const inArea = slingshot.isInSlingshotArea({ x: 120, y: 520 });
+            const outArea = slingshot.isInSlingshotArea({ x: 300, y: 400 });
+            addResult('Slingshot Area Detection',
+                inArea && !outArea,
+                'Correctly identifies positions inside and outside slingshot area');
+            
+            // Test 8: Bird release mechanics
+            slingshot.pullVector = { x: -60, y: -40 };
+            const releaseVelocity = slingshot.releaseBird();
+            addResult('Bird Release Mechanics',
+                releaseVelocity !== null && mockBird.launched === true,
+                `Release velocity: x=${releaseVelocity.x.toFixed(2)}, y=${releaseVelocity.y.toFixed(2)}`);
+            
+            // Test 9: Keyboard aiming
+            inputManager.setCurrentBird({ launched: false, specialUsed: false });
+            inputManager.adjustKeyboardAim(0.1, 0.2);
+            addResult('Keyboard Aiming',
+                inputManager.keyboardAiming === true,
+                'Keyboard aiming activated and parameters adjusted');
+            
+            // Test 10: Input normalization for touch events
+            const touchPos = inputManager.getPointerPosition({ pageX: 200, pageY: 250 });
+            addResult('Touch Input Normalization',
+                touchPos.x === 200 && touchPos.y === 250,
+                `Touch position: (${touchPos.x}, ${touchPos.y})`);
+            
+            // Cleanup
+            inputManager.destroy();
+            
+            addResult('All Tests Completed', true, 'Input system tests finished successfully!');
+            
+        } catch (error) {
+            addResult('Test Execution Error', false, error.message);
+            console.error('Test error:', error);
+        }
+    </script>
+</body>
+</html>

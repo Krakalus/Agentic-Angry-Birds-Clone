@@ -1,0 +1,11 @@
+# Audio Directory
+This directory will contain sound effects for:
+- Bird launch sounds
+- Collision impact sounds
+- Pig destruction sounds
+- Block destruction sounds
+- Background music (optional)
+- UI interaction sounds
+
+Supported formats: MP3, OGG, WAV
+Recommended: OGG for web compatibility, MP3 as fallback

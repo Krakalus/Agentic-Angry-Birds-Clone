@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UI Module Test Runner</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f0f0f0;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .test-pass {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .test-fail {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        canvas {
+            border: 2px solid #333;
+            margin: 10px 0;
+        }
+        #test-output {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>UI Module Test Runner</h1>
+    
+    <div class="test-container">
+        <h2>Canvas Test</h2>
+        <canvas id="test-canvas" width="400" height="300"></canvas>
+        <button onclick="runCanvasTests()">Run Canvas Tests</button>
+    </div>
+    
+    <div class="test-container">
+        <h2>Test Output</h2>
+        <div id="test-output"></div>
+        <button onclick="runAllTests()">Run All Tests</button>
+        <button onclick="clearOutput()">Clear Output</button>
+    </div>
+
+    <script type="module">
+        import { Renderer, ParticleSystem } from './js/ui.js';
+        
+        let testOutput = document.getElementById('test-output');
+        let testCount = 0;
+        let passCount = 0;
+        
+        function log(message, isError = false) {
+            const timestamp = new Date().toLocaleTimeString();
+            const prefix = isError ? '❌' : '✅';
+            testOutput.textContent += `[${timestamp}] ${prefix} ${message}\n`;
+            testOutput.scrollTop = testOutput.scrollHeight;
+        }
+        
+        function runTest(name, testFn) {
+            testCount++;
+            try {
+                testFn();
+                passCount++;
+                log(`PASS: ${name}`);
+                return true;
+            } catch (error) {
+                log(`FAIL: ${name} - ${error.message}`, true);
+                return false;
+            }
+        }
+        
+        function assert(condition, message) {
+            if (!condition) {
+                throw new Error(message || 'Assertion failed');
+            }
+        }
+        
+        window.runCanvasTests = function() {
+            log('Starting Canvas Tests...');
+            
+            const canvas = document.getElementById('test-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            runTest('Canvas Context Available', () => {
+                assert(ctx !== null, 'Canvas context should be available');
+            });
+            
+            runTest('Renderer Initialization', () => {
+                const renderer = new Renderer(canvas);
+                assert(renderer.canvas === canvas, 'Renderer should store canvas reference');
+                assert(renderer.baseWidth === 800, 'Base width should be 800');
+                assert(renderer.baseHeight === 600, 'Base height should be 600');
+            });
+            
+            runTest('Particle System Creation', () => {
+                const particleSystem = new ParticleSystem();
+                assert(particleSystem.particles.length === 0, 'Should start with no particles');
+                assert(particleSystem.maxParticles === 100, 'Max particles should be 100');
+            });
+            
+            runTest('Explosion Effect', () => {
+                const particleSystem = new ParticleSystem();
+                particleSystem.createExplosion({ x: 200, y: 150 }, 0.5);
+                assert(particleSystem.getParticleCount() > 0, 'Should create particles');
+            });
+            
+            runTest('Canvas Scaling', () => {
+                const renderer = new Renderer(canvas);
+                const originalScale = renderer.getScale();
+                renderer.updateCanvasSize();
+                assert(typeof renderer.getScale() === 'number', 'Scale should be a number');
+                assert(renderer.getScale() > 0, 'Scale should be positive');
+            });
+            
+            runTest('Coordinate Conversion', () => {
+                const renderer = new Renderer(canvas);
+                const worldCoords = renderer.screenToWorld(100, 100);
+                assert(typeof worldCoords.x === 'number', 'World X should be a number');
+                assert(typeof worldCoords.y === 'number', 'World Y should be a number');
+                
+                const screenCoords = renderer.worldToScreen(worldCoords.x, worldCoords.y);
+                assert(Math.abs(screenCoords.x - 100) < 1, 'Round-trip conversion should be accurate');
+                assert(Math.abs(screenCoords.y - 100) < 1, 'Round-trip conversion should be accurate');
+            });
+            
+            runTest('HUD Updates', () => {
+                const renderer = new Renderer(canvas);
+                const gameState = {
+                    score: 1500,
+                    level: 2,
+                    birdsRemaining: 1
+                };
+                
+                renderer.updateHUD(gameState);
+                assert(renderer.hudElements.score === 1500, 'Score should be updated');
+                assert(renderer.hudElements.level === 2, 'Level should be updated');
+                assert(renderer.hudElements.birdsRemaining === 1, 'Birds remaining should be updated');
+            });
+            
+            runTest('Rendering Without Errors', () => {
+                const renderer = new Renderer(canvas);
+                const gameState = {
+                    entities: [
+                        {
+                            type: 'bird',
+                            birdType: 'red',
+                            body: { position: { x: 100, y: 100 } },
+                            destroyed: false
+                        }
+                    ]
+                };
+                
+                // Should not throw
+                renderer.render(gameState);
+            });
+            
+            // Visual test - draw some elements
+            runTest('Visual Rendering Test', () => {
+                const renderer = new Renderer(canvas);
+                
+                // Create a simple game state for visual testing
+                const gameState = {
+                    entities: [
+                        {
+                            type: 'bird',
+                            birdType: 'red',
+                            body: { position: { x: 100, y: 150 } },
+                            destroyed: false
+                        },
+                        {
+                            type: 'block',
+                            material: 'wood',
+                            body: { position: { x: 200, y: 200 }, angle: 0 },
+                            destroyed: false
+                        },
+                        {
+                            type: 'pig',
+                            body: { position: { x: 300, y: 200 } },
+                            destroyed: false
+                        }
+                    ],
+                    slingshot: {
+                        aiming: true,
+                        birdPosition: { x: 50, y: 250 },
+                        trajectory: [
+                            { x: 50, y: 250 },
+                            { x: 100, y: 200 },
+                            { x: 150, y: 180 }
+                        ]
+                    },
+                    score: 1000,
+                    level: 1,
+                    birdsRemaining: 2
+                };
+                
+                renderer.render(gameState);
+                
+                // Create some particle effects
+                renderer.createExplosion({ x: 250, y: 150 }, 0.8);
+                renderer.createDebris('wood', { x: 200, y: 200 }, { width: 50, height: 20 });
+                
+                // Animate particles for a few frames
+                for (let i = 0; i < 10; i++) {
+                    setTimeout(() => {
+                        renderer.render(gameState, 0.016);
+                    }, i * 50);
+                }
+            });
+            
+            log(`Canvas tests completed: ${passCount}/${testCount} passed`);
+        };
+        
+        window.runAllTests = function() {
+            testCount = 0;
+            passCount = 0;
+            log('Starting All UI Tests...');
+            
+            runCanvasTests();
+            
+            // Performance test
+            runTest('Performance Test', () => {
+                const canvas = document.getElementById('test-canvas');
+                const renderer = new Renderer(canvas);
+                
+                // Create many entities
+                const entities = [];
+                for (let i = 0; i < 50; i++) {
+                    entities.push({
+                        type: 'block',
+                        material: 'wood',
+                        body: { position: { x: i * 8, y: 200 }, angle: 0 },
+                        destroyed: false
+                    });
+                }
+                
+                const gameState = { entities };
+                
+                const startTime = performance.now();
+                
+                // Render multiple frames
+                for (let i = 0; i < 60; i++) {
+                    renderer.render(gameState, 0.016);
+                }
+                
+                const endTime = performance.now();
+                const duration = endTime - startTime;
+                
+                assert(duration < 1000, `Performance test should complete in under 1000ms, took ${duration}ms`);
+                log(`Performance: Rendered 60 frames with 50 entities in ${duration.toFixed(2)}ms`);
+            });
+            
+            log(`\n=== FINAL RESULTS ===`);
+            log(`Total Tests: ${testCount}`);
+            log(`Passed: ${passCount}`);
+            log(`Failed: ${testCount - passCount}`);
+            log(`Success Rate: ${((passCount / testCount) * 100).toFixed(1)}%`);
+        };
+        
+        window.clearOutput = function() {
+            testOutput.textContent = '';
+            testCount = 0;
+            passCount = 0;
+        };
+        
+        // Auto-run tests on load
+        setTimeout(() => {
+            log('UI Module Test Runner Loaded');
+            log('Click "Run All Tests" to start testing');
+        }, 100);
+        
+    </script>
+</body>
+</html>

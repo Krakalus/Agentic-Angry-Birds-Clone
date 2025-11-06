@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game State Management Tests - Angry Birds Clone</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .test-output {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        button {
+            background: #4a90e2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #357abd;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .warning { background: #fff3cd; color: #856404; }
+        .test-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .test-item {
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .test-pass { background: #d4edda; color: #155724; }
+        .test-fail { background: #f8d7da; color: #721c24; }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Game State Management Integration Tests</h1>
+        <p>This page tests the game state management system including win/lose conditions, level progression, and complete gameplay scenarios.</p>
+        
+        <div>
+            <button onclick="runAllTests()" id="runBtn">Run All Tests</button>
+            <button onclick="runQuickTests()" id="quickBtn">Run Quick Tests</button>
+            <button onclick="clearOutput()" id="clearBtn">Clear Output</button>
+        </div>
+        
+        <div id="progress" style="display: none;">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <div id="progressText">Running tests...</div>
+        </div>
+        
+        <div id="status" class="status" style="display: none;"></div>
+        <div id="output" class="test-output" style="display: none;"></div>
+        <div id="summary" class="test-summary" style="display: none;"></div>
+    </div>
+
+    <!-- Load Matter.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    
+    <script type="module">
+        // Import game test functions
+        import { runGameTests } from './tests/game.test.js';
+        
+        let isRunning = false;
+        
+        function updateUI(running) {
+            isRunning = running;
+            document.getElementById('runBtn').disabled = running;
+            document.getElementById('quickBtn').disabled = running;
+            document.getElementById('clearBtn').disabled = running;
+            
+            if (running) {
+                document.getElementById('progress').style.display = 'block';
+            }
+        }
+        
+        function updateProgress(current, total) {
+            const percentage = total > 0 ? (current / total) * 100 : 0;
+            document.getElementById('progressFill').style.width = percentage + '%';
+            document.getElementById('progressText').textContent = `Running tests... ${current}/${total}`;
+        }
+        
+        function log(message) {
+            const output = document.getElementById('output');
+            output.textContent += message + '\n';
+            output.scrollTop = output.scrollHeight;
+            console.log(message);
+        }
+        
+        function showResults(results) {
+            const status = document.getElementById('status');
+            const summary = document.getElementById('summary');
+            
+            status.style.display = 'block';
+            summary.style.display = 'grid';
+            
+            // Update status
+            if (results.failed === 0) {
+                status.className = 'status success';
+                status.textContent = `All ${results.total} tests passed! ✓`;
+            } else {
+                status.className = 'status error';
+                status.textContent = `${results.failed}/${results.total} tests failed! ✗`;
+            }
+            
+            // Update summary
+            summary.innerHTML = '';
+            results.details.forEach(test => {
+                const item = document.createElement('div');
+                item.className = `test-item test-${test.status.toLowerCase()}`;
+                item.innerHTML = `
+                    <strong>${test.status === 'PASS' ? '✓' : '✗'} ${test.name}</strong>
+                    ${test.error ? `<br><small>${test.error}</small>` : ''}
+                `;
+                summary.appendChild(item);
+            });
+            
+            // Final progress update
+            updateProgress(results.total, results.total);
+            document.getElementById('progressText').textContent = 
+                `Completed: ${results.passed} passed, ${results.failed} failed`;
+        }
+        
+        window.runAllTests = async function() {
+            if (isRunning) return;
+            
+            updateUI(true);
+            
+            const output = document.getElementById('output');
+            const status = document.getElementById('status');
+            const summary = document.getElementById('summary');
+            
+            output.style.display = 'block';
+            status.style.display = 'none';
+            summary.style.display = 'none';
+            output.textContent = '';
+            
+            try {
+                log('Starting Game State Management Integration Tests...\n');
+                log('='.repeat(60));
+                log('Testing complete gameplay scenarios, state transitions,');
+                log('win/lose conditions, and level progression.');
+                log('='.repeat(60) + '\n');
+                
+                // Run the tests
+                const results = await runGameTests();
+                
+                log('\n' + '='.repeat(60));
+                log('TEST RESULTS SUMMARY');
+                log('='.repeat(60));
+                log(`Total Tests: ${results.total}`);
+                log(`Passed: ${results.passed}`);
+                log(`Failed: ${results.failed}`);
+                log(`Success Rate: ${((results.passed / results.total) * 100).toFixed(1)}%`);
+                
+                if (results.failed > 0) {
+                    log('\nFAILED TESTS:');
+                    results.details
+                        .filter(test => test.status === 'FAIL')
+                        .forEach(test => {
+                            log(`✗ ${test.name}: ${test.error}`);
+                        });
+                }
+                
+                log('\n' + '='.repeat(60));
+                
+                showResults(results);
+                
+            } catch (error) {
+                log('\n❌ Test suite failed with error: ' + error.message);
+                log('Stack trace: ' + error.stack);
+                
+                status.style.display = 'block';
+                status.className = 'status error';
+                status.textContent = 'Test suite failed with errors! Check console for details.';
+                console.error('Test suite error:', error);
+            } finally {
+                updateUI(false);
+            }
+        };
+        
+        window.runQuickTests = async function() {
+            if (isRunning) return;
+            
+            updateUI(true);
+            
+            const output = document.getElementById('output');
+            const status = document.getElementById('status');
+            
+            output.style.display = 'block';
+            status.style.display = 'none';
+            output.textContent = '';
+            
+            try {
+                log('Running Quick Game State Tests...\n');
+                
+                // Run a subset of critical tests
+                log('⚡ Quick test mode - running essential state management tests only\n');
+                
+                // This would run a subset of tests - for now, run all
+                const results = await runGameTests();
+                
+                // Filter to show only critical test results
+                const criticalTests = results.details.filter(test => 
+                    test.name.includes('initialization') || 
+                    test.name.includes('Win condition') || 
+                    test.name.includes('Lose condition') ||
+                    test.name.includes('Level loads')
+                );
+                
+                log(`\nQuick Test Results: ${criticalTests.filter(t => t.status === 'PASS').length}/${criticalTests.length} critical tests passed`);
+                
+                showResults(results);
+                
+            } catch (error) {
+                log('\n❌ Quick tests failed: ' + error.message);
+                status.style.display = 'block';
+                status.className = 'status error';
+                status.textContent = 'Quick tests failed!';
+            } finally {
+                updateUI(false);
+            }
+        };
+        
+        window.clearOutput = function() {
+            if (isRunning) return;
+            
+            document.getElementById('output').textContent = '';
+            document.getElementById('output').style.display = 'none';
+            document.getElementById('status').style.display = 'none';
+            document.getElementById('summary').style.display = 'none';
+            document.getElementById('progress').style.display = 'none';
+        };
+        
+        // Auto-run tests on page load for development
+        document.addEventListener('DOMContentLoaded', () => {
+            // Uncomment the line below to auto-run tests on page load
+            // setTimeout(() => runAllTests(), 1000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Angry Birds Clone</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Matter.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+</head>
+<body>
+    <a href="#game-canvas" class="skip-link">Skip to game</a>
+    <div class="game-container">
+        <header class="game-header" role="banner">
+            <h1>Angry Birds Clone</h1>
+            <div class="hud" role="region" aria-label="Game statistics">
+                <div class="score-display">
+                    <span class="label">Score:</span>
+                    <span id="current-score" aria-live="polite" aria-label="Current score">0</span>
+                </div>
+                <div class="high-score-display">
+                    <span class="label">High Score:</span>
+                    <span id="high-score" aria-label="High score">0</span>
+                </div>
+                <div class="level-display">
+                    <span class="label">Level:</span>
+                    <span id="current-level" aria-live="polite" aria-label="Current level">1</span>
+                </div>
+                <div class="birds-remaining">
+                    <span class="label">Birds:</span>
+                    <span id="birds-count" aria-live="polite" aria-label="Birds remaining">3</span>
+                </div>
+            </div>
+        </header>
+        
+        <main class="game-main" role="main">
+            <canvas id="game-canvas" width="800" height="600" role="application" 
+                    aria-label="Angry Birds game canvas. Use mouse to drag and aim, release to launch birds. Press Tab to access keyboard controls."
+                    tabindex="0">
+                <p>Your browser does not support the HTML5 canvas element. Please upgrade to a modern browser to play this game.</p>
+            </canvas>
+            
+            <!-- Screen reader game state announcements -->
+            <div id="game-announcements" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+            
+            <div class="game-controls" role="region" aria-label="Game controls">
+                <button id="restart-btn" class="control-btn" aria-label="Restart current level" 
+                        aria-describedby="restart-help">Restart</button>
+                <button id="pause-btn" class="control-btn" aria-label="Pause or resume game" 
+                        aria-describedby="pause-help">Pause</button>
+                <button id="menu-btn" class="control-btn" aria-label="Return to main menu" 
+                        aria-describedby="menu-help">Menu</button>
+                <button id="accessibility-btn" class="control-btn" aria-label="Open accessibility settings" 
+                        aria-describedby="accessibility-help">A11y</button>
+            </div>
+            
+            <!-- Hidden help text for screen readers -->
+            <div id="restart-help" class="sr-only">Restarts the current level from the beginning</div>
+            <div id="pause-help" class="sr-only">Pauses the game or resumes if already paused</div>
+            <div id="menu-help" class="sr-only">Returns to the main menu and level selection</div>
+            <div id="accessibility-help" class="sr-only">Opens accessibility settings to customize the game experience</div>
+            
+            <div class="instructions" role="region" aria-label="Game instructions">
+                <h2 class="sr-only">How to Play</h2>
+                <p>Drag to aim, release to launch. Use arrow keys for keyboard control, space to launch.</p>
+                <p class="keyboard-instructions">Keyboard controls: Arrow keys to aim, Space to launch, P to pause, R to restart, Escape for menu.</p>
+            </div>
+        </main>
+        
+        <div id="loading-screen" class="loading-screen" role="dialog" aria-live="polite" aria-label="Loading game">
+            <div class="loading-content">
+                <h2 id="loading-title">Loading Game...</h2>
+                <div class="loading-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" 
+                     aria-labelledby="loading-title" aria-describedby="loading-status">
+                    <div class="loading-progress" id="loading-progress"></div>
+                </div>
+                <div id="loading-status" class="loading-status" aria-live="polite">Initializing game systems...</div>
+            </div>
+        </div>
+        
+        <div id="game-over-screen" class="game-over-screen hidden" role="dialog" 
+             aria-labelledby="game-over-title" aria-describedby="game-over-message" aria-modal="true">
+            <div class="game-over-content">
+                <h2 id="game-over-title">Game Over</h2>
+                <p id="game-over-message">Try again!</p>
+                <div class="game-over-buttons" role="group" aria-label="Game over options">
+                    <button id="retry-btn" class="menu-btn" aria-describedby="retry-help">Retry Level</button>
+                    <button id="next-level-btn" class="menu-btn hidden" aria-describedby="next-help">Next Level</button>
+                    <button id="main-menu-btn" class="menu-btn" aria-describedby="main-menu-help">Main Menu</button>
+                </div>
+                
+                <!-- Hidden help text -->
+                <div id="retry-help" class="sr-only">Restart the current level to try again</div>
+                <div id="next-help" class="sr-only">Proceed to the next level</div>
+                <div id="main-menu-help" class="sr-only">Return to the main menu to select a different level</div>
+            </div>
+        </div>
+        
+        <!-- Accessibility Settings Panel -->
+        <div id="accessibility-panel" class="accessibility-panel hidden" role="dialog" 
+             aria-labelledby="accessibility-title" aria-describedby="accessibility-description" aria-modal="true">
+            <div class="accessibility-content">
+                <h2 id="accessibility-title">Accessibility Settings</h2>
+                <p id="accessibility-description">Customize the game to better suit your needs</p>
+                
+                <div class="accessibility-options" role="group" aria-label="Accessibility options">
+                    <div class="option-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="colorblind-toggle" aria-describedby="colorblind-desc">
+                            <span class="checkmark" aria-hidden="true"></span>
+                            Color-blind friendly mode
+                        </label>
+                        <div id="colorblind-desc" class="option-description">
+                            Uses high contrast colors and patterns that are easier to distinguish
+                        </div>
+                    </div>
+                    
+                    <div class="option-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="high-contrast-toggle" aria-describedby="contrast-desc">
+                            <span class="checkmark" aria-hidden="true"></span>
+                            High contrast mode
+                        </label>
+                        <div id="contrast-desc" class="option-description">
+                            Increases contrast between text and background for better visibility
+                        </div>
+                    </div>
+                    
+                    <div class="option-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="reduced-motion-toggle" aria-describedby="motion-desc">
+                            <span class="checkmark" aria-hidden="true"></span>
+                            Reduce animations
+                        </label>
+                        <div id="motion-desc" class="option-description">
+                            Minimizes motion and animations that may cause discomfort
+                        </div>
+                    </div>
+                    
+                    <div class="option-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="screen-reader-toggle" aria-describedby="reader-desc">
+                            <span class="checkmark" aria-hidden="true"></span>
+                            Enhanced screen reader support
+                        </label>
+                        <div id="reader-desc" class="option-description">
+                            Provides more detailed announcements for screen reader users
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="accessibility-buttons" role="group" aria-label="Settings actions">
+                    <button id="accessibility-save" class="menu-btn">Save Settings</button>
+                    <button id="accessibility-cancel" class="menu-btn">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Load working game implementation -->
+    <script src="game-working.js"></script>
+    
+    <script>
+        // Set up button event handlers for the UI
+        document.addEventListener('DOMContentLoaded', function() {
+            // Restart button
+            const restartBtn = document.getElementById('restart-btn');
+            if (restartBtn) {
+                restartBtn.addEventListener('click', resetGame);
+            }
+            
+            // Retry button (game over screen)
+            const retryBtn = document.getElementById('retry-btn');
+            if (retryBtn) {
+                retryBtn.addEventListener('click', function() {
+                    document.getElementById('game-over-screen').classList.add('hidden');
+                    resetGame();
+                });
+            }
+            
+            // Next level button
+            const nextLevelBtn = document.getElementById('next-level-btn');
+            if (nextLevelBtn) {
+                nextLevelBtn.addEventListener('click', function() {
+                    document.getElementById('game-over-screen').classList.add('hidden');
+                    nextLevel();
+                });
+            }
+            
+            // Main menu button
+            const mainMenuBtn = document.getElementById('main-menu-btn');
+            if (mainMenuBtn) {
+                mainMenuBtn.addEventListener('click', function() {
+                    document.getElementById('game-over-screen').classList.add('hidden');
+                    currentLevel = 1;
+                    currentScore = 0;
+                    resetGame();
+                });
+            }
+            
+            // Hide loading screen once everything is ready
+            setTimeout(function() {
+                const loadingScreen = document.getElementById('loading-screen');
+                if (loadingScreen) {
+                    loadingScreen.style.display = 'none';
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

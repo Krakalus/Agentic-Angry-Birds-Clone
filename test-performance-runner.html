@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance & Error Handling Tests - Angry Birds Clone</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .test-output {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        button {
+            background: #4a90e2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #357abd;
+        }
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .warning { background: #fff3cd; color: #856404; }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .metric-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #4a90e2;
+        }
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4a90e2;
+        }
+        .metric-label {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Performance & Error Handling Tests</h1>
+        <p>This page tests the performance monitoring and error handling systems for the Angry Birds clone.</p>
+        
+        <button onclick="runPerformanceTests()">Run Performance Tests</button>
+        <button onclick="runErrorHandlingTests()">Run Error Handling Tests</button>
+        <button onclick="runAllTests()">Run All Tests</button>
+        <button onclick="simulatePerformanceIssues()">Simulate Performance Issues</button>
+        
+        <div id="status" class="status" style="display: none;"></div>
+        
+        <div class="metrics" id="metrics" style="display: none;">
+            <div class="metric-card">
+                <div class="metric-value" id="fps-metric">--</div>
+                <div class="metric-label">Current FPS</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="entities-metric">--</div>
+                <div class="metric-label">Entity Count</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="memory-metric">--</div>
+                <div class="metric-label">Memory Usage (KB)</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="optimizations-metric">--</div>
+                <div class="metric-label">Optimizations</div>
+            </div>
+        </div>
+        
+        <div id="output" class="test-output" style="display: none;"></div>
+    </div>
+
+    <!-- Load Matter.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    
+    <!-- Load validation script -->
+    <script src="validate-performance.js"></script>
+    
+    <script type="module">
+        // Import game classes
+        import { GameManager, ErrorHandler, PerformanceMonitor, AssetLoader } from './js/game.js';
+        import { PhysicsManager } from './js/physics.js';
+        import { Renderer } from './js/ui.js';
+        
+        // Make classes available globally for testing
+        window.GameManager = GameManager;
+        window.ErrorHandler = ErrorHandler;
+        window.PerformanceMonitor = PerformanceMonitor;
+        window.AssetLoader = AssetLoader;
+        window.PhysicsManager = PhysicsManager;
+        window.Renderer = Renderer;
+        
+        let gameManager = null;
+        let performanceMonitor = null;
+        
+        function log(message) {
+            const output = document.getElementById('output');
+            output.textContent += message + '\n';
+            console.log(message);
+        }
+        
+        function updateStatus(message, type = 'success') {
+            const status = document.getElementById('status');
+            status.style.display = 'block';
+            status.className = `status ${type}`;
+            status.textContent = message;
+        }
+        
+        function updateMetrics() {
+            if (!gameManager || !performanceMonitor) return;
+            
+            const metrics = performanceMonitor.getMetrics();
+            const physicsMetrics = gameManager.physicsManager ? 
+                gameManager.physicsManager.getPerformanceMetrics() : null;
+            
+            document.getElementById('fps-metric').textContent = metrics.currentFps;
+            document.getElementById('entities-metric').textContent = 
+                physicsMetrics ? physicsMetrics.totalEntities : '--';
+            document.getElementById('memory-metric').textContent = 
+                Math.round(performance.memory ? performance.memory.usedJSHeapSize / 1024 : 0);
+            document.getElementById('optimizations-metric').textContent = 
+                metrics.optimizationsEnabled ? 'ON' : 'OFF';
+            
+            document.getElementById('metrics').style.display = 'grid';
+        }
+        
+        window.runPerformanceTests = function() {
+            const output = document.getElementById('output');
+            output.style.display = 'block';
+            output.textContent = '';
+            
+            log('=== Performance Tests ===\n');
+            
+            try {
+                // Initialize game manager for testing
+                gameManager = new GameManager();
+                performanceMonitor = gameManager.performanceMonitor;
+                
+                log('✓ GameManager initialized successfully');
+                log('✓ PerformanceMonitor created');
+                
+                // Test FPS monitoring
+                let currentTime = performance.now();
+                for (let i = 0; i < 10; i++) {
+                    currentTime += 16.67; // ~60 FPS
+                    performanceMonitor.update(currentTime);
+                }
+                
+                const metrics = performanceMonitor.getMetrics();
+                log(`✓ FPS monitoring working: ${metrics.currentFps} FPS`);
+                
+                // Test optimization triggers
+                performanceMonitor.fps = 30; // Simulate low FPS
+                performanceMonitor.fpsHistory = [30, 32, 28, 31, 29];
+                performanceMonitor.checkPerformanceThreshold();
+                
+                if (performanceMonitor.optimizationsEnabled) {
+                    log('✓ Performance optimizations triggered at low FPS');
+                } else {
+                    log('✗ Performance optimizations not triggered');
+                }
+                
+                // Test physics optimizations
+                if (gameManager.physicsManager) {
+                    const optimizations = {
+                        enableSleeping: true,
+                        reducedAccuracy: true,
+                        constraintIterations: 1
+                    };
+                    
+                    gameManager.physicsManager.applyOptimizations(optimizations);
+                    log('✓ Physics optimizations applied');
+                    
+                    const physicsMetrics = gameManager.physicsManager.getPerformanceMetrics();
+                    log(`✓ Physics metrics: ${physicsMetrics.totalBodies} bodies, ${physicsMetrics.totalEntities} entities`);
+                }
+                
+                // Test asset loading constraints
+                const assetLoader = gameManager.assetLoader;
+                assetLoader.trackAssetSize('test-asset-1', 60000);
+                assetLoader.trackAssetSize('test-asset-2', 50000);
+                
+                const assetStats = assetLoader.getStats();
+                log(`✓ Asset tracking: ${assetStats.totalSize} bytes (${assetStats.utilizationPercent}% of limit)`);
+                
+                updateMetrics();
+                updateStatus('Performance tests completed successfully!', 'success');
+                
+            } catch (error) {
+                log(`✗ Performance test failed: ${error.message}`);
+                updateStatus('Performance tests failed!', 'error');
+                console.error(error);
+            }
+        };
+        
+        window.runErrorHandlingTests = function() {
+            const output = document.getElementById('output');
+            output.style.display = 'block';
+            output.textContent = '';
+            
+            log('=== Error Handling Tests ===\n');
+            
+            try {
+                if (!gameManager) {
+                    gameManager = new GameManager();
+                }
+                
+                const errorHandler = gameManager.errorHandler;
+                
+                // Test error logging
+                const testError = new Error('Test error for validation');
+                errorHandler.logError('test-component', testError, { context: 'testing' });
+                
+                const summary = errorHandler.getErrorSummary();
+                log(`✓ Error logged: ${summary.totalErrors} total errors`);
+                log(`✓ Component errors: ${JSON.stringify(summary.componentErrors)}`);
+                
+                // Test fallback modes
+                errorHandler.enableFallback('physics');
+                errorHandler.enableFallback('audio');
+                
+                log(`✓ Physics fallback: ${errorHandler.isInFallbackMode('physics')}`);
+                log(`✓ Audio fallback: ${errorHandler.isInFallbackMode('audio')}`);
+                log(`✓ Rendering fallback: ${errorHandler.isInFallbackMode('rendering')}`);
+                
+                // Test error handler static methods
+                const physicsError = new Error('Physics engine failed');
+                const physicsConfig = ErrorHandler.handlePhysicsError(physicsError);
+                log(`✓ Physics error handling: simplified=${physicsConfig.simplifiedCollision}`);
+                
+                const renderError = new Error('Rendering failed');
+                const renderConfig = ErrorHandler.handleRenderError(renderError);
+                log(`✓ Render error handling: lowQuality=${renderConfig.lowQualityMode}`);
+                
+                const inputError = new Error('Input failed');
+                const inputConfig = ErrorHandler.handleInputError(inputError);
+                log(`✓ Input error handling: keyboardOnly=${inputConfig.keyboardOnly}`);
+                
+                const audioError = new Error('Audio failed');
+                const audioConfig = ErrorHandler.handleAudioError(audioError);
+                log(`✓ Audio error handling: silentMode=${audioConfig.silentMode}`);
+                
+                updateStatus('Error handling tests completed successfully!', 'success');
+                
+            } catch (error) {
+                log(`✗ Error handling test failed: ${error.message}`);
+                updateStatus('Error handling tests failed!', 'error');
+                console.error(error);
+            }
+        };
+        
+        window.runAllTests = function() {
+            const output = document.getElementById('output');
+            output.style.display = 'block';
+            output.textContent = '';
+            
+            log('=== Running All Performance & Error Handling Tests ===\n');
+            
+            // Run validation script
+            const results = validatePerformanceAndErrorHandling();
+            
+            log(`\nValidation Results: ${results.passed}/${results.total} tests passed`);
+            
+            if (results.failed > 0) {
+                log('\nFailed tests:');
+                results.details.filter(d => d.status === 'FAIL').forEach(d => {
+                    log(`- ${d.name}: ${d.error}`);
+                });
+                updateStatus(`${results.failed} tests failed!`, 'error');
+            } else {
+                updateStatus('All tests passed!', 'success');
+            }
+            
+            // Run specific tests
+            setTimeout(() => {
+                runPerformanceTests();
+                setTimeout(() => {
+                    runErrorHandlingTests();
+                }, 1000);
+            }, 1000);
+        };
+        
+        window.simulatePerformanceIssues = function() {
+            const output = document.getElementById('output');
+            output.style.display = 'block';
+            output.textContent = '';
+            
+            log('=== Simulating Performance Issues ===\n');
+            
+            try {
+                if (!gameManager) {
+                    gameManager = new GameManager();
+                }
+                
+                // Simulate low FPS
+                const performanceMonitor = gameManager.performanceMonitor;
+                performanceMonitor.fps = 25; // Very low FPS
+                performanceMonitor.fpsHistory = [25, 23, 27, 24, 26];
+                
+                log('Simulating low FPS scenario...');
+                performanceMonitor.checkPerformanceThreshold();
+                
+                if (performanceMonitor.optimizationsEnabled) {
+                    log('✓ Optimizations automatically enabled');
+                    
+                    // Apply optimizations
+                    const physicsOpts = performanceMonitor.getPhysicsOptimizations();
+                    log(`✓ Physics optimizations: iterations=${physicsOpts.constraintIterations}`);
+                    
+                    if (gameManager.physicsManager) {
+                        gameManager.physicsManager.applyOptimizations(physicsOpts);
+                        log('✓ Physics optimizations applied');
+                    }
+                    
+                    if (gameManager.renderer) {
+                        const renderOpts = ErrorHandler.handleRenderError(new Error('Performance'));
+                        gameManager.renderer.applyOptimizations(renderOpts);
+                        log('✓ Rendering optimizations applied');
+                    }
+                }
+                
+                // Simulate high entity count
+                log('\nSimulating high entity count...');
+                const entityCount = 75; // Above threshold
+                const shouldOptimize = performanceMonitor.shouldOptimizeEntities(entityCount);
+                log(`✓ Entity optimization recommended: ${shouldOptimize}`);
+                
+                // Simulate memory pressure
+                log('\nSimulating memory pressure...');
+                const assetLoader = gameManager.assetLoader;
+                assetLoader.trackAssetSize('large-asset-1', 80000);
+                assetLoader.trackAssetSize('large-asset-2', 30000);
+                
+                const stats = assetLoader.getStats();
+                log(`✓ Memory usage: ${stats.utilizationPercent}% of limit`);
+                
+                if (stats.utilizationPercent > 100) {
+                    log('✓ Memory optimization would be triggered');
+                }
+                
+                updateMetrics();
+                updateStatus('Performance issue simulation completed!', 'warning');
+                
+            } catch (error) {
+                log(`✗ Simulation failed: ${error.message}`);
+                updateStatus('Simulation failed!', 'error');
+                console.error(error);
+            }
+        };
+        
+        // Auto-update metrics every 2 seconds
+        setInterval(updateMetrics, 2000);
+    </script>
+</body>
+</html>

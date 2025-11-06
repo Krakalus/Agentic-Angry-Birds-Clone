@@ -1,0 +1,11 @@
+# Sprites Directory
+This directory will contain sprite images for:
+- Birds (red, blue, yellow)
+- Blocks (wood, ice, stone)
+- Pigs
+- Slingshot
+- Background elements
+- UI elements
+
+Supported formats: PNG, SVG
+Recommended size: 64x64px for game entities

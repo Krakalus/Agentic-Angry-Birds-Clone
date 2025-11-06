@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Tests - Angry Birds Clone</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-output {
+            background: #1e1e1e;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        button {
+            background: #4a90e2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #357abd;
+        }
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Physics System Tests</h1>
+        <p>This page tests the physics system components for the Angry Birds clone.</p>
+        
+        <button onclick="runTests()">Run Physics Tests</button>
+        
+        <div id="status" class="status" style="display: none;"></div>
+        <div id="output" class="test-output" style="display: none;"></div>
+    </div>
+
+    <!-- Load Matter.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    
+    <!-- Load validation script -->
+    <script src="validate-physics.js"></script>
+    
+    <script type="module">
+        // Import physics classes
+        import { PhysicsManager, CollisionHandler } from './js/physics.js';
+        
+        // Make classes available globally for testing
+        window.PhysicsManager = PhysicsManager;
+        window.CollisionHandler = CollisionHandler;
+        
+        window.runTests = function() {
+            const output = document.getElementById('output');
+            const status = document.getElementById('status');
+            
+            output.style.display = 'block';
+            status.style.display = 'block';
+            output.textContent = '';
+            
+            let testsPassed = 0;
+            let testsTotal = 0;
+            
+            function log(message) {
+                output.textContent += message + '\n';
+                console.log(message);
+            }
+            
+            function assert(condition, message) {
+                testsTotal++;
+                if (condition) {
+                    testsPassed++;
+                    log('✓ ' + message);
+                } else {
+                    log('✗ ' + message);
+                    throw new Error(message);
+                }
+            }
+            
+            try {
+                log('Starting Physics System Tests...\n');
+                
+                // Test CollisionHandler
+                log('=== CollisionHandler Tests ===');
+                const handler = new CollisionHandler();
+                
+                // Test damage calculation
+                const collision = {
+                    bodyA: { velocity: { x: 10, y: 5 } },
+                    bodyB: { velocity: { x: -5, y: 0 } },
+                    collision: { normal: { x: 1, y: 0 } }
+                };
+                const damage = handler.calculateDamage(collision);
+                assert(damage > 0, 'Damage calculation returns positive value');
+                assert(typeof damage === 'number', 'Damage calculation returns number');
+                
+                // Test pig destruction
+                const pigBody = { gameEntity: { type: 'pig', material: null } };
+                assert(handler.applyDestruction(pigBody, 1), 'Pigs are destroyed on any contact');
+                
+                // Test block destruction thresholds
+                const woodBlock = { gameEntity: { type: 'block', material: 'wood' } };
+                assert(!handler.applyDestruction(woodBlock, 30), 'Wood blocks survive low damage');
+                assert(handler.applyDestruction(woodBlock, 50), 'Wood blocks destroyed at threshold');
+                
+                const iceBlock = { gameEntity: { type: 'block', material: 'ice' } };
+                assert(!handler.applyDestruction(iceBlock, 20), 'Ice blocks survive low damage');
+                assert(handler.applyDestruction(iceBlock, 30), 'Ice blocks destroyed at threshold');
+                
+                const stoneBlock = { gameEntity: { type: 'block', material: 'stone' } };
+                assert(!handler.applyDestruction(stoneBlock, 80), 'Stone blocks survive medium damage');
+                assert(handler.applyDestruction(stoneBlock, 100), 'Stone blocks destroyed at threshold');
+                
+                log('');
+                
+                // Test PhysicsManager
+                log('=== PhysicsManager Tests ===');
+                const mockCanvas = { width: 800, height: 600 };
+                const manager = new PhysicsManager(mockCanvas);
+                
+                // Test engine initialization
+                const engine = manager.getEngine();
+                assert(engine !== null, 'Engine is initialized');
+                assert(engine.world.gravity.y === 0.8, 'Gravity is set correctly');
+                assert(engine.enableSleeping === true, 'Body sleeping is enabled');
+                
+                // Test world boundaries
+                const world = manager.getWorld();
+                const staticBodies = world.bodies.filter(body => body.isStatic);
+                assert(staticBodies.length === 3, 'World boundaries created (ground + 2 walls)');
+                
+                // Test bird creation
+                const bird = manager.createBird('red', { x: 100, y: 100 });
+                assert(bird.type === 'bird', 'Bird entity type is correct');
+                assert(bird.birdType === 'red', 'Bird type is correct');
+                assert(bird.body.gameEntity === bird, 'Bird body links to entity');
+                assert(!bird.launched, 'Bird starts unlaunched');
+                assert(!bird.specialUsed, 'Bird special ability unused');
+                
+                // Test block creation
+                const block = manager.createBlock('wood', { x: 200, y: 200 }, { width: 50, height: 50 });
+                assert(block.type === 'block', 'Block entity type is correct');
+                assert(block.material === 'wood', 'Block material is correct');
+                assert(block.health === 100, 'Wood block has correct health');
+                
+                // Test pig creation
+                const pig = manager.createPig({ x: 300, y: 300 });
+                assert(pig.type === 'pig', 'Pig entity type is correct');
+                assert(pig.points === 1000, 'Pig has correct point value');
+                
+                // Test entity tracking
+                assert(manager.getEntity(bird.id) === bird, 'Bird entity is tracked');
+                assert(manager.getEntity(block.id) === block, 'Block entity is tracked');
+                assert(manager.getEntity(pig.id) === pig, 'Pig entity is tracked');
+                
+                // Test entity filtering
+                const birds = manager.getEntitiesByType('bird');
+                const blocks = manager.getEntitiesByType('block');
+                const pigs = manager.getEntitiesByType('pig');
+                assert(birds.length === 1, 'Correct number of birds tracked');
+                assert(blocks.length === 1, 'Correct number of blocks tracked');
+                assert(pigs.length === 1, 'Correct number of pigs tracked');
+                
+                // Test unique ID generation
+                const bird2 = manager.createBird('blue', { x: 150, y: 100 });
+                assert(bird.id !== bird2.id, 'Entities have unique IDs');
+                assert(bird.id.startsWith('entity_'), 'IDs have correct prefix');
+                
+                // Test material health values
+                assert(manager.getMaxHealth('wood') === 100, 'Wood health is correct');
+                assert(manager.getMaxHealth('ice') === 60, 'Ice health is correct');
+                assert(manager.getMaxHealth('stone') === 200, 'Stone health is correct');
+                assert(manager.getMaxHealth('unknown') === 100, 'Unknown material defaults to wood health');
+                
+                log('');
+                log(`Tests completed: ${testsPassed}/${testsTotal} passed`);
+                
+                if (testsPassed === testsTotal) {
+                    status.className = 'status success';
+                    status.textContent = `All ${testsTotal} tests passed! ✓`;
+                } else {
+                    status.className = 'status error';
+                    status.textContent = `${testsTotal - testsPassed} tests failed! ✗`;
+                }
+                
+            } catch (error) {
+                log('\n❌ Test failed with error: ' + error.message);
+                status.className = 'status error';
+                status.textContent = 'Tests failed with errors! Check console for details.';
+                console.error('Test error:', error);
+            }
+        };
+    </script>
+</body>
+</html>
